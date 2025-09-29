@@ -1,0 +1,1 @@
+La biblioteca “BookSmart” Es un sistema de consola para gestionar los préstamos de libros de una biblioteca. El sistema maneja diferentes tipos de libros, calcula multas por retraso, procesa solicitudes de préstamo de forma asíncrona y genera reportes de préstamos
