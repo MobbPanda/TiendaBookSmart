@@ -4,82 +4,86 @@ import kotlinx.coroutines.runBlocking
 import java.text.NumberFormat
 import java.util.Locale
 
-// Funcion para formatear a CLP
+// CLP
 fun Int.toCLP(): String {
-    val formato = NumberFormat.getCurrencyInstance(Locale("es", "CL"))
-    return formato.format(this)
+    val cl = Locale.Builder().setLanguage("es").setRegion("CL").build()
+    val nf = NumberFormat.getCurrencyInstance(cl)
+    return nf.format(this)
 }
 
 fun main() = runBlocking {
-    println("= SISTEMA BOOKSMART =")
-
-    // Inicializar catalogo desde GestorPrestamo
     val catalogo = GestorPrestamo.inicializarCatalogo()
 
-    println("\nCatalogo disponible:")
-    catalogo.forEachIndexed { i, libro ->
-        println("${i + 1}. ${libro.descripcion()} (${libro.costoFinal().toCLP()})")
-    }
+    while (true) {
+        println("\n=== GESTOR DE PRESTAMOS ===")
+        println("1) Ver catalogo")
+        println("2) Ver detalle de un libro")
+        println("3) Prestar un libro")
+        println("0) Salir")
+        print("Opcion: ")
 
-    // Seleccion de libros del usuario
-    val seleccionados: List<Libro> = try {
-        listOf(catalogo[0], catalogo[2])
-    } catch (e: Exception) {
-        println("Error al seleccionar los libros: ${e.message}")
-        emptyList()
-    }
-    println("\nSeleccion de libros para prestamo: 1,3")
+        val opcion = readlnOrNull()?.trim()
 
-    // Tipo de usuario
-    val tipoUsuario = "docente"
-    println("Tipo de usuario: $tipoUsuario")
-
-    // Validaciones de los prestamos de los libros
-    println("\nValidando solicitud")
-    seleccionados.forEachIndexed { i, libro ->
-        if (!libro.esPrestable) {
-            println("Libro #${i + 1} (${libro.titulo}) no se puede prestar")
-        } else {
-            println("Libro #${i + 1} (${libro.titulo}) Ok")
+        when (opcion) {
+            "1" -> listarCatalogo(catalogo)
+            "2" -> verDetalle(catalogo)
+            "3" -> prestarLibro(catalogo)
+            "0" -> {
+                println("Listo")
+                break
+            }
+            null -> {
+                println("\n(No hay entrada disponible. Saliendo)")
+                break
+            }
+            else -> println("Opcion invalida")
         }
     }
+}
 
-    // Se procesa prestamo con GestorPrestamo
-    println("\nProcesando prestamo")
-    val estado = try {
-        if (seleccionados.isNotEmpty()) {
-            GestorPrestamo.procesarPrestamo(seleccionados[0])
-        } else {
-            EstadoPrestamo.Error("No se selecciono ningun libro")
-        }
-    } catch (e: Exception) {
-        println("Error al procesar el prestamo: ${e.message}")
-        EstadoPrestamo.Error("Fallo en el prestamo")
+// Acciones
+private fun listarCatalogo(catalogo: List<Libro>) {
+    println("\nCatalogo:")
+    catalogo.forEachIndexed { i, l ->
+        println("${i + 1}. ${l.titulo} — ${l.autor} — ${l.precioBase.toCLP()}")
     }
+}
 
-    // Se calcula el subtotal y aplica descuentos con GestorPrestamo
-    val subtotal = seleccionados.sumOf { it.costoFinal() }
-    val totalConDescuento = GestorPrestamo.aplicarDescuento(subtotal, tipoUsuario)
-
-    // Se calcula multa con GestorPrestamo
-    val diasRetraso = 0
-    val multa = try {
-        if (seleccionados.isNotEmpty()) {
-            GestorPrestamo.calcularMulta(seleccionados[0], diasRetraso)
-        } else 0
-    } catch (e: Exception) {
-        println("Error al calcular la multa: ${e.message}")
-        0
+private fun verDetalle(catalogo: List<Libro>) {
+    val idx = pedirIndice(catalogo) ?: return
+    val l = catalogo[idx]
+    println("\nDetalle del libro:")
+    println("Titulo : ${l.titulo}")
+    println("Autor  : ${l.autor}")
+    println("Precio : ${l.precioBase.toCLP()}")
+    when (l) {
+        is LibroFisico -> println("Tipo: Fisico | Dias prestamo: ${l.diasPrestamo}")
+        is LibroDigital -> println("Tipo: Digital")
+        else -> Unit
     }
+}
 
-    // Se genera el reporte con GestorPrestamo
-    println("\n= RESUMEN DEL PRESTAMO =")
-    GestorPrestamo.generarReporte(seleccionados)
-    println("Subtotal: ${subtotal.toCLP()}")
-    println("Total con descuento ($tipoUsuario): ${totalConDescuento.toCLP()}")
-    println("Multa por retraso ($diasRetraso dias): +${multa.toCLP()}")
-    println("Total final: ${(totalConDescuento + multa).toCLP()}")
+private suspend fun prestarLibro(catalogo: List<Libro>) {
+    val idx = pedirIndice(catalogo) ?: return
+    val l = catalogo[idx]
+    println("Procesando prestamo de '${l.titulo}'...")
+    val estado = GestorPrestamo.procesarPrestamo(l) // usa delay() adentro
+    println("Resultado: $estado")
+}
 
-    println("\nEstado final: $estado")
-    println("Tiempo estimado para retiro/activacion digital: 3 s.")
+// Helpers
+private fun pedirIndice(catalogo: List<Libro>): Int? {
+    listarCatalogo(catalogo)
+    print("Elige N de libro: ")
+    val linea = readlnOrNull() ?: run {
+        println("(No hay entrada. Cancelado.)")
+        return null
+    }
+    val numero = linea.trim().toIntOrNull()
+    val idx = if (numero != null && numero in 1..catalogo.size) numero - 1 else null
+    if (idx == null) {
+        println("Seleccion invalida")
+        return null
+    }
+    return idx
 }

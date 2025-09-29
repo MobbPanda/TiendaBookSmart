@@ -5,9 +5,9 @@ import kotlinx.coroutines.delay
 object GestorPrestamo {
 
     fun inicializarCatalogo(): List<Libro> = listOf(
-        LibroFisico("El señor de los anillos", "J.R.R. Tolkien", 11990, 7, esReferencia = false),
+        LibroFisico("El senior de los anillos", "J.R.R. Tolkien", 11990, 7, esReferencia = false),
         LibroFisico("Harry Potter: Las reliquias de la muerte", "J.K. Rowling", 14990, 0, esReferencia = true),
-        LibroDigital("Cien años de soledad", "Gabriel Garcia Marquez", 8990, 10, drm = true),
+        LibroDigital("Cien anios de soledad", "Gabriel Garcia Marquez", 8990, 10, drm = true),
         LibroDigital("Don Quijote de la mancha", "Miguel de Cervantes Saveedra", 10990, 10, drm = false)
     )
 
